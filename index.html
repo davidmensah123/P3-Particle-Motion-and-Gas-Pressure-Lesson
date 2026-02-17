@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Particle Motion & Gas Pressure - Interactive Lesson</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 1);
+        }
+        .particle-container {
+            background: #1a202c;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas {
+            display: block;
+        }
+        .fire-flash {
+            animation: flash 0.5s ease-out forwards;
+        }
+        @keyframes flash {
+            0% { background: rgba(255, 100, 0, 0); }
+            50% { background: rgba(255, 200, 0, 0.8); box-shadow: 0 0 50px 20px orange; }
+            100% { background: rgba(255, 100, 0, 0); }
+        }
+        input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans leading-relaxed">
+
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white py-12 px-6 shadow-lg">
+        <div class="max-w-5xl mx-auto text-center md:text-left">
+            <h1 class="text-4xl font-extrabold mb-4 tracking-tight">Particle Motion & Gas Pressure</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+                <div>
+                    <h2 class="text-xl font-semibold mb-2 opacity-90 underline decoration-indigo-300">Learning Objectives</h2>
+                    <ul class="list-disc list-inside space-y-1 opacity-90 text-sm">
+                        <li>Describe how gas particles cause pressure.</li>
+                        <li>Explain how gas pressure changes with volume and temperature.</li>
+                        <li>Calculate the change in pressure or volume at constant temperature.</li>
+                        <li>Explain the concept of work done on gas particles.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h2 class="text-xl font-semibold mb-2 opacity-90 underline decoration-indigo-300">Keywords</h2>
+                    <div class="flex flex-wrap gap-2 justify-center md:justify-start">
+                        <span class="bg-indigo-600 px-3 py-1 rounded-full text-xs border border-indigo-400">Random</span>
+                        <span class="bg-indigo-600 px-3 py-1 rounded-full text-xs border border-indigo-400">Collision</span>
+                        <span class="bg-indigo-600 px-3 py-1 rounded-full text-xs border border-indigo-400">Force</span>
+                        <span class="bg-indigo-600 px-3 py-1 rounded-full text-xs border border-indigo-400">Kinetic Energy</span>
+                        <span class="bg-indigo-600 px-3 py-1 rounded-full text-xs border border-indigo-400">Inversely Proportional</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-6 space-y-12 mb-20">
+
+        <!-- Section 1: Temperature & Pressure -->
+        <section class="space-y-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold">1</div>
+                <h2 class="text-2xl font-bold">How do particles cause pressure?</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                <div class="glass-panel p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <p class="mb-4 text-slate-600">Gas particles move randomly in all directions with a range of speeds. Because they have <strong>kinetic energy</strong>, they collide with the walls of the container.</p>
+                    <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 mb-4">
+                        <p class="text-sm">As temperature increases at constant volume, particles gain more kinetic energy, hitting the walls <strong>frequently</strong> and with <strong>greater force</strong>, increasing the pressure.</p>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="block text-sm font-bold text-indigo-900 mb-2">Simulation: Particle Velocity vs. Temperature</label>
+                        <input type="range" id="tempSlider" min="1" max="15" value="5" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        <div class="flex justify-between text-[10px] mt-2 font-mono text-slate-500 uppercase tracking-widest">
+                            <span>Low Temp / Low P</span>
+                            <span>High Temp / High P</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="particle-container h-64 shadow-inner" id="sim1-container">
+                    <canvas id="sim1-canvas"></canvas>
+                    <div class="absolute top-2 right-2 bg-black/50 text-white px-3 py-1 rounded-md text-xs font-mono">
+                        Wall Collisions/sec: <span id="pressureVal">0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Progress Check (Temperature Data) -->
+        <section class="space-y-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold">2</div>
+                <h2 class="text-2xl font-bold">Progress Check: Temperature Experiment</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="glass-panel p-6 rounded-2xl">
+                    <table class="w-full text-sm mb-4">
+                        <thead>
+                            <tr class="bg-indigo-50">
+                                <th class="border p-2">Temp (°C)</th>
+                                <th class="border p-2">Pressure (Pa)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-center">
+                            <tr><td class="border p-2">20</td><td class="border p-2">97</td></tr>
+                            <tr><td class="border p-2">24</td><td class="border p-2">99</td></tr>
+                            <tr><td class="border p-2">26</td><td class="border p-2">100</td></tr>
+                            <tr><td class="border p-2">32</td><td class="border p-2">103</td></tr>
+                            <tr><td class="border p-2">42</td><td class="border p-2">108</td></tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="space-y-4 text-sm">
+                        <div>
+                            <p class="font-bold mb-1 underline">Task A: Analyze Pattern</p>
+                            <p class="text-xs text-slate-500 mb-2">As temperature increases, pressure...</p>
+                            <select id="task-pattern" onchange="autoMarkSelect('task-pattern', 'increases', 'pattern-feedback')" class="w-full p-2 border rounded">
+                                <option value="">Select option...</option>
+                                <option value="decreases">Decreases</option>
+                                <option value="increases">Increases</option>
+                                <option value="stays same">Stays the same</option>
+                            </select>
+                            <p id="pattern-feedback" class="mt-1 h-4"></p>
+                        </div>
+                        <div>
+                            <p class="font-bold mb-1 underline">Task B: Extrapolation</p>
+                            <p class="text-xs text-slate-500 mb-2">Estimate the pressure at 30°C using the data/graph:</p>
+                            <div class="flex gap-2">
+                                <input type="number" id="task-estimate" placeholder="Value..." class="w-full p-2 border rounded">
+                                <button onclick="autoMarkNum('task-estimate', 102, 'estimate-feedback')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold text-xs">Check</button>
+                            </div>
+                            <p id="estimate-feedback" class="mt-1 h-4"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-panel p-4 rounded-2xl flex items-center justify-center">
+                    <canvas id="dataChart" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Volume & Pressure Explanation -->
+        <section class="space-y-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold">3</div>
+                <h2 class="text-2xl font-bold">How Volume affects Pressure at Constant Temp</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <p class="text-sm leading-relaxed">
+                        As <strong>volume decreases</strong>, the pressure of gases increases because the particles occupy a smaller volume and <strong>collide frequently</strong> with the walls of the container.
+                    </p>
+                    <div class="bg-indigo-50 p-4 rounded-lg border-l-4 border-indigo-500">
+                        <p class="text-sm font-bold text-indigo-900 mb-2">The Inverse Relationship</p>
+                        <p class="text-sm mb-2">At constant temperature, gas pressure is <strong>inversely proportional</strong> to the volume.</p>
+                        <div class="font-mono text-center text-lg p-2 bg-white rounded shadow-sm">
+                            Pressure &times; Volume = Constant
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <p class="text-xs font-bold uppercase text-slate-500 tracking-wider">Worked Examples from Slide:</p>
+                        <div class="text-xs bg-slate-50 p-3 rounded border space-y-2">
+                            <p><strong>Ex 1:</strong> A gas has a volume of 50 cm³ and a pressure of 120 Pa. What is the constant?<br>
+                            <span class="text-indigo-600">Constant = 50 &times; 120 = 6000 Pa cm³</span></p>
+                            <hr>
+                            <p><strong>Ex 2:</strong> A gas is compressed from 100 cm³ to 40 cm³. Temperature is constant. Pressure after compression is 110 Pa. What was the pressure before?<br>
+                            <span class="text-indigo-600">Pressure &times; 100 = 110 &times; 40</span><br>
+                            <span class="text-indigo-600">Pressure = 4400 / 100 = 44 Pa</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="particle-container h-80 shadow-inner" id="sim2-container">
+                    <canvas id="sim2-canvas"></canvas>
+                    <div class="absolute bottom-4 left-4 right-4 bg-white/90 p-3 rounded-lg shadow-md border border-slate-200">
+                        <label class="block text-xs font-bold mb-2">Adjust Cylinder Volume:</label>
+                        <input type="range" id="volSlider" min="30" max="100" value="80" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        <div class="flex justify-between text-[9px] mt-2 font-mono text-slate-500 uppercase tracking-widest">
+                            <span>Small Vol (High P)</span>
+                            <span>Large Vol (Low P)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Boyle's Law Progress Check -->
+        <section class="space-y-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold">4</div>
+                <h2 class="text-2xl font-bold">Boyle's Law Progress Check</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-panel p-6 rounded-2xl space-y-6">
+                    <div>
+                        <p class="text-sm font-bold mb-2">1. A gas has a volume of 80 cm³ at 140 Pa. What is the constant?</p>
+                        <div class="flex gap-2">
+                            <input type="number" id="calc-1" placeholder="Answer..." class="w-full p-2 border rounded text-sm">
+                            <button onclick="autoMarkNum('calc-1', 11200, 'calc-1-feedback')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold text-xs">Check</button>
+                        </div>
+                        <p id="calc-1-feedback" class="mt-1 h-4"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-bold mb-2">2. Volume 150 cm³ at 200,000 Pa. What is the constant in Pa m³? (10⁶ cm³ = 1 m³)</p>
+                        <div class="flex gap-2">
+                            <input type="number" id="calc-2" placeholder="Answer..." class="w-full p-2 border rounded text-sm">
+                            <button onclick="autoMarkNum('calc-2', 30, 'calc-2-feedback')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold text-xs">Check</button>
+                        </div>
+                        <p id="calc-2-feedback" class="mt-1 h-4"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-bold mb-2">3. Gas expands from 60 cm³ to 120 cm³. Initial pressure was 200 Pa. Calculate final pressure.</p>
+                        <div class="flex gap-2">
+                            <input type="number" id="calc-3" placeholder="Answer..." class="w-full p-2 border rounded text-sm">
+                            <button onclick="autoMarkNum('calc-3', 100, 'calc-3-feedback')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold text-xs">Check</button>
+                        </div>
+                        <p id="calc-3-feedback" class="mt-1 h-4"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-bold mb-2">4. Pressure 250 kPa at 4 m³. Pressure increased to 40 kPa. Calculate new volume.</p>
+                        <div class="flex gap-2">
+                            <input type="number" id="calc-4" placeholder="Answer..." class="w-full p-2 border rounded text-sm">
+                            <button onclick="autoMarkNum('calc-4', 25, 'calc-4-feedback')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold text-xs">Check</button>
+                        </div>
+                        <p id="calc-4-feedback" class="mt-1 h-4"></p>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-6 rounded-2xl space-y-6">
+                    <div>
+                        <p class="text-sm font-bold mb-1">5a. CO₂ cylinder (150 cm³) at 6 &times; 10⁶ Pa. Volume at 2.0 &times; 10⁵ Pa?</p>
+                        <div class="flex gap-2">
+                            <input type="number" id="calc-5a" placeholder="Answer..." class="w-full p-2 border rounded text-sm">
+                            <button onclick="autoMarkNum('calc-5a', 4500, 'calc-5a-feedback')" class="px-4 py-2 bg-indigo-600 text-white rounded font-bold text-xs">Check</button>
+                        </div>
+                        <p id="calc-5a-feedback" class="mt-1 h-4"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-bold mb-2">5b. Why would less gas be collected than the answer above?</p>
+                        <select id="task-cylinder" onchange="autoMarkSelect('task-cylinder', 'remains', 'cyl-feedback')" class="w-full p-2 border rounded text-sm">
+                            <option value="">Select reason...</option>
+                            <option value="leak">The cylinder has a leak.</option>
+                            <option value="remains">Gas remains in the cylinder when pressure equals atmospheric.</option>
+                            <option value="temp">The temperature increased during collection.</option>
+                        </select>
+                        <p id="cyl-feedback" class="mt-1 h-4"></p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm font-bold mb-2">6. Marshmallows in a bell jar expand when air is sucked out because:</p>
+                        <select id="task-marsh" onchange="autoMarkSelect('task-marsh', 'external', 'marsh-feedback')" class="w-full p-2 border rounded text-sm">
+                            <option value="">Select reason...</option>
+                            <option value="heat">The vacuum heats up the sugar.</option>
+                            <option value="external">External pressure decreases relative to internal air pressure.</option>
+                            <option value="gravity">Gravity is reduced inside the jar.</option>
+                        </select>
+                        <p id="marsh-feedback" class="mt-1 h-4"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Work Done & Fire Piston -->
+        <section class="space-y-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold">5</div>
+                <h2 class="text-2xl font-bold">Work Done & The Fire Piston</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="glass-panel p-6 rounded-2xl border-l-4 border-amber-500">
+                    <h3 class="font-bold text-lg mb-3">The Physics of Pumping</h3>
+                    <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                        When a force is exerted on gas particles (bicycle pump), <strong>work is done</strong>. Energy transfers to particles, leading to:
+                    </p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-2 text-sm bg-white p-2 rounded shadow-sm">
+                            <span class="text-amber-600 font-bold">↑</span>
+                            <span><strong>Kinetic Energy</strong> & <strong>Internal Energy</strong> increase.</span>
+                        </li>
+                        <li class="flex items-start gap-2 text-sm bg-white p-2 rounded shadow-sm">
+                            <span class="text-amber-600 font-bold">↑</span>
+                            <span><strong>Temperature</strong> of the gas increases.</span>
+                        </li>
+                    </ul>
+                    <div class="mt-4 p-3 bg-blue-50 rounded text-xs italic">
+                        The fire piston ignites cotton wool because rapid compression prevents heat transfer to the environment, causing a massive temp spike.
+                    </div>
+                </div>
+
+                <div class="glass-panel p-6 rounded-2xl flex flex-col items-center">
+                    <h3 class="font-bold mb-2">Interactive Fire Piston</h3>
+                    <p class="text-[11px] text-slate-500 text-center mb-4">Slam the piston quickly to ignite the cotton!</p>
+                    
+                    <div class="relative w-24 h-64 bg-slate-200 border-4 border-slate-400 rounded-b-xl overflow-hidden" id="piston-housing">
+                        <canvas id="fire-piston-canvas" class="absolute inset-0 z-0"></canvas>
+                        <div id="piston-head" class="absolute w-full h-8 bg-slate-500 border-b-2 border-black z-20 shadow-lg" style="top: 0px;">
+                            <div class="w-1 h-20 bg-slate-400 mx-auto -translate-y-full"></div>
+                        </div>
+                        <div id="fire-zone" class="absolute bottom-0 left-0 w-full h-8 flex items-center justify-center z-10">
+                            <div id="cotton" class="w-6 h-4 bg-slate-100 rounded-full opacity-80"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex gap-2">
+                        <button id="piston-reset" class="px-4 py-2 bg-slate-200 rounded-lg text-xs font-bold hover:bg-slate-300 transition">Reset</button>
+                        <button id="piston-slam" class="px-4 py-2 bg-orange-600 text-white rounded-lg text-xs font-bold hover:bg-orange-700 transition shadow-md">Slam Piston</button>
+                    </div>
+                    <div class="mt-4 text-xs font-mono">Temp: <span id="piston-temp" class="text-red-600">20°C</span></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Automatic Marking Helpers
+        function autoMarkNum(inputId, correct, feedbackId) {
+            const val = parseFloat(document.getElementById(inputId).value);
+            const feedback = document.getElementById(feedbackId);
+            if (isNaN(val)) {
+                feedback.innerText = "Enter a number";
+                feedback.className = "text-xs text-amber-600";
+            } else if (val === correct) {
+                feedback.innerText = "Correct! ✅";
+                feedback.className = "text-xs text-green-600 font-bold";
+            } else {
+                feedback.innerText = "Incorrect ❌";
+                feedback.className = "text-xs text-red-600";
+            }
+        }
+
+        function autoMarkSelect(selectId, correct, feedbackId) {
+            const val = document.getElementById(selectId).value;
+            const feedback = document.getElementById(feedbackId);
+            if (!val) {
+                feedback.innerText = "";
+            } else if (val === correct) {
+                feedback.innerText = "Correct! ✅";
+                feedback.className = "text-xs text-green-600 font-bold";
+            } else {
+                feedback.innerText = "Incorrect ❌";
+                feedback.className = "text-xs text-red-600";
+            }
+        }
+
+        // --- PARTICLE SIMULATION CORE ---
+        class Particle {
+            constructor(canvas, speedScale) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.radius = 3;
+                this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+                this.y = Math.random() * (canvas.height - this.radius * 2) + this.radius;
+                this.dx = (Math.random() - 0.5) * speedScale;
+                this.dy = (Math.random() - 0.5) * speedScale;
+                this.color = '#6366f1';
+                this.collisionCount = 0;
+            }
+
+            draw() {
+                this.ctx.beginPath();
+                this.ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                this.ctx.fillStyle = this.color;
+                this.ctx.fill();
+            }
+
+            update(speed, boundsX = null, boundsY_min = 0, boundsY_max = null) {
+                const limitX = boundsX !== null ? boundsX : this.canvas.width;
+                const limitY_max = boundsY_max !== null ? boundsY_max : this.canvas.height;
+                const limitY_min = boundsY_min;
+                
+                if (this.x + this.radius > limitX) { this.dx = -Math.abs(this.dx); this.collisionCount++; this.x = limitX - this.radius; }
+                if (this.x - this.radius < 0) { this.dx = Math.abs(this.dx); this.collisionCount++; this.x = this.radius; }
+                if (this.y + this.radius > limitY_max) { this.dy = -Math.abs(this.dy); this.collisionCount++; this.y = limitY_max - this.radius; }
+                if (this.y - this.radius < limitY_min) { this.dy = Math.abs(this.dy); this.collisionCount++; this.y = limitY_min + this.radius; }
+
+                let currentVel = Math.sqrt(this.dx * this.dx + this.dy * this.dy);
+                if (currentVel > 0) {
+                    this.dx = (this.dx / currentVel) * speed;
+                    this.dy = (this.dy / currentVel) * speed;
+                }
+                this.x += this.dx;
+                this.y += this.dy;
+                if (speed > 8) this.color = `rgb(255, ${Math.max(0, 255 - (speed-8)*25)}, 0)`;
+                else this.color = '#6366f1';
+                this.draw();
+            }
+        }
+
+        // Sim 1
+        const canvas1 = document.getElementById('sim1-canvas');
+        const ctx1 = canvas1.getContext('2d');
+        const tempSlider = document.getElementById('tempSlider');
+        let particles1 = [];
+        let lastCount = 0;
+        let countTimer = 0;
+
+        function initSim1() {
+            canvas1.width = document.getElementById('sim1-container').clientWidth;
+            canvas1.height = document.getElementById('sim1-container').clientHeight;
+            particles1 = [];
+            for (let i = 0; i < 20; i++) particles1.push(new Particle(canvas1, 5));
+        }
+
+        function animateSim1() {
+            ctx1.clearRect(0, 0, canvas1.width, canvas1.height);
+            particles1.forEach(p => p.update(parseFloat(tempSlider.value)));
+            countTimer++;
+            if (countTimer % 60 === 0) {
+                let current = particles1.reduce((sum, p) => sum + p.collisionCount, 0);
+                document.getElementById('pressureVal').innerText = current - lastCount;
+                lastCount = current;
+            }
+            requestAnimationFrame(animateSim1);
+        }
+
+        // Sim 2 (Volume)
+        const canvas2 = document.getElementById('sim2-canvas');
+        const ctx2 = canvas2.getContext('2d');
+        const volSlider = document.getElementById('volSlider');
+        let particles2 = [];
+
+        function initSim2() {
+            canvas2.width = document.getElementById('sim2-container').clientWidth;
+            canvas2.height = document.getElementById('sim2-container').clientHeight;
+            particles2 = [];
+            for (let i = 0; i < 25; i++) particles2.push(new Particle(canvas2, 4));
+        }
+
+        function animateSim2() {
+            ctx2.clearRect(0, 0, canvas2.width, canvas2.height);
+            let currentWidth = canvas2.width * (parseInt(volSlider.value) / 100);
+            ctx2.fillStyle = "#94a3b8";
+            ctx2.fillRect(currentWidth, 0, canvas2.width - currentWidth, canvas2.height);
+            particles2.forEach(p => p.update(4, currentWidth));
+            requestAnimationFrame(animateSim2);
+        }
+
+        // Fire Piston
+        const fCanvas = document.getElementById('fire-piston-canvas');
+        const fCtx = fCanvas.getContext('2d');
+        const fPiston = document.getElementById('piston-head');
+        let fParticles = [];
+        let pistonPos = 0;
+        let currentTemp = 20;
+
+        function initFirePiston() {
+            fCanvas.width = 96;
+            fCanvas.height = 256;
+            fParticles = [];
+            for (let i = 0; i < 30; i++) fParticles.push(new Particle(fCanvas, 2));
+        }
+
+        function animateFirePiston() {
+            fCtx.clearRect(0, 0, fCanvas.width, fCanvas.height);
+            fParticles.forEach(p => p.update(currentTemp / 10, null, pistonPos + 32, fCanvas.height));
+            requestAnimationFrame(animateFirePiston);
+        }
+
+        document.getElementById('piston-slam').addEventListener('click', () => {
+            let start = Date.now();
+            let dur = 200;
+            let animate = () => {
+                let progress = Math.min((Date.now() - start) / dur, 1);
+                pistonPos = progress * (fCanvas.height - 70);
+                fPiston.style.top = pistonPos + 'px';
+                currentTemp = 20 + (progress * 500);
+                document.getElementById('piston-temp').innerText = Math.round(currentTemp) + '°C';
+                if (progress < 1) requestAnimationFrame(animate);
+                else {
+                    document.getElementById('fire-zone').classList.add('fire-flash');
+                    setTimeout(() => document.getElementById('fire-zone').classList.remove('fire-flash'), 500);
+                }
+            };
+            animate();
+        });
+
+        document.getElementById('piston-reset').addEventListener('click', () => {
+            pistonPos = 0; currentTemp = 20;
+            fPiston.style.top = '0px';
+            document.getElementById('piston-temp').innerText = '20°C';
+        });
+
+        window.onload = () => {
+            initSim1(); animateSim1();
+            initSim2(); animateSim2();
+            initFirePiston(); animateFirePiston();
+            const chartCtx = document.getElementById('dataChart').getContext('2d');
+            new Chart(chartCtx, {
+                type: 'line',
+                data: {
+                    labels: [20, 24, 26, 32, 42],
+                    datasets: [{
+                        label: 'Pressure (Pa)',
+                        data: [97, 99, 100, 103, 108],
+                        borderColor: '#6366f1',
+                        tension: 0.1,
+                        fill: false
+                    }]
+                },
+                options: { responsive: true, scales: { x: { title: { display: true, text: 'Temp (°C)' } }, y: { title: { display: true, text: 'Pa' } } } }
+            });
+        };
+
+        window.onresize = () => {
+            initSim1(); initSim2(); initFirePiston();
+        }
+    </script>
+</body>
+</html>
